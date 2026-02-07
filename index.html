@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Valentine 💘</title>
+
+<style>
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#faf7f2;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    overflow:hidden;
+  }
+
+  .wrap{
+    width:min(900px, 96vw);
+    display:flex;
+    gap:40px;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  @media (max-width: 760px){
+    .wrap{ flex-direction:column; gap:20px; }
+  }
+
+  .left{
+    text-align:center;
+    max-width:420px;
+    z-index:5;
+  }
+
+  h1{
+    margin:0 0 10px;
+    font-size:44px;
+    font-weight:900;
+  }
+
+  .question{
+    margin:0;
+    font-size:22px;
+    font-weight:800;
+  }
+
+  .prompt{
+    margin-top:12px;
+    min-height:26px;
+    font-size:18px;
+    font-weight:900;
+    color:#ff2f86;
+  }
+
+  .right{
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+    align-items:center;
+    justify-content:center;
+  }
+
+  button{
+    font-size:26px;
+    padding:20px 70px;
+    border-radius:16px;
+    border:2px solid #ddd;
+    background:#fff;
+    font-weight:900;
+    cursor:pointer;
+    transition: transform .15s ease, box-shadow .15s ease;
+    user-select:none;
+    box-shadow:0 10px 18px rgba(0,0,0,.06);
+  }
+  button:active{ transform: scale(.98); }
+
+  #yesBtn{ border-color:#ffd0e6; }
+  #noBtn{ border-color:#e5e5e5; }
+
+  .hidden{ display:none; }
+
+  /* Outro */
+  .outro{
+    text-align:center;
+    padding:28px;
+    z-index:5;
+  }
+
+  .cursive{
+    margin-top:10px;
+    font-family: "Brush Script MT", "Snell Roundhand", "Apple Chancery", cursive;
+    font-size:54px;
+    font-weight:700;
+  }
+
+  /* Fireworks canvas */
+  canvas{
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:2;
+  }
+</style>
+</head>
+
+<body>
+  <canvas id="fx"></canvas>
+
+  <div class="wrap" id="main">
+    <div class="left">
+      <h1>hi my love❤️</h1>
+      <div class="question">will you be my valentine?</div>
+      <div class="prompt" id="promptText"></div>
+    </div>
+
+    <div class="right">
+      <button id="yesBtn">Yes</button>
+      <button id="noBtn">No</button>
+    </div>
+  </div>
+
+  <div class="outro hidden" id="outro">
+    <div class="cursive">I love you❤️</div>
+  </div>
+
+<script>
+  const yesBtn = document.getElementById("yesBtn");
+  const noBtn  = document.getElementById("noBtn");
+  const main   = document.getElementById("main");
+  const outro  = document.getElementById("outro");
+  const promptText = document.getElementById("promptText");
+
+  const prompts = [
+    "Are you sure?",
+    "Are you sure sure?",
+    "Like are u 100%????",
+    "SAY YES"
+  ];
+
+  let noCount = 0;
+  let scale = 1;
+
+  noBtn.addEventListener("click", () => {
+    noCount++;
+
+    promptText.textContent = prompts[Math.min(noCount-1, prompts.length-1)];
+
+    // Yes grows, No shrinks
+    scale = Math.min(10, scale + 0.85);
+    yesBtn.style.transform = `scale(${scale})`;
+    yesBtn.style.boxShadow = "0 22px 55px rgba(255, 0, 120, .20)";
+
+    const noScale = Math.max(0.30, 1 - noCount * 0.18);
+    noBtn.style.transform = `scale(${noScale})`;
+
+    if (noCount >= 4) noBtn.remove();
+  });
+
+  yesBtn.addEventListener("click", () => {
+    main.classList.add("hidden");
+    outro.classList.remove("hidden");
+    runFireworks(3000); // 3 seconds
+  });
+
+  // ===== Mixed-color fireworks (3s) =====
+  const canvas = document.getElementById("fx");
+  const ctx = canvas.getContext("2d");
+  let W, H;
+  function resize(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  const colors = ["#ff2f86","#ff7ab6","#ffb3d6","#7c4dff","#4dd2ff","#00d084","#ffd166","#ff6b6b"];
+
+  function rand(min,max){ return Math.random()*(max-min)+min; }
+
+  let particles = [];
+  function burst(){
+    const x = rand(0.15*W, 0.85*W);
+    const y = rand(0.10*H, 0.60*H);
+    const c = colors[Math.floor(Math.random()*colors.length)];
+    const count = Math.floor(rand(26, 40));
+
+    for(let i=0;i<count;i++){
+      const a = Math.random()*Math.PI*2;
+      const sp = rand(2.2, 6.5);
+      particles.push({
+        x, y,
+        vx: Math.cos(a)*sp,
+        vy: Math.sin(a)*sp,
+        life: Math.floor(rand(28, 50)),
+        color: c,
+        size: rand(2, 4)
+      });
+    }
+  }
+
+  function step(){
+    ctx.clearRect(0,0,W,H);
+    // slight trail for glow
+    ctx.fillStyle = "rgba(250,247,242,0.12)";
+    ctx.fillRect(0,0,W,H);
+
+    for(let i=particles.length-1;i>=0;i--){
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.98;
+      p.vy *= 0.98;
+      p.vy += 0.06; // gravity
+      p.life -= 1;
+
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+      ctx.fill();
+
+      if(p.life <= 0) particles.splice(i,1);
+    }
+    raf = requestAnimationFrame(step);
+  }
+
+  let raf = null;
+  function runFireworks(durationMs){
+    const start = performance.now();
+    if(!raf) step();
+
+    // bursts over time for duration
+    const interval = setInterval(burst, 140);
+
+    const stopper = setInterval(() => {
+      if(performance.now() - start >= durationMs){
+        clearInterval(interval);
+        clearInterval(stopper);
+        // let remaining particles finish then stop anim
+        const tail = setInterval(() => {
+          if(particles.length === 0){
+            cancelAnimationFrame(raf);
+            raf = null;
+            ctx.clearRect(0,0,W,H);
+            clearInterval(tail);
+          }
+        }, 120);
+      }
+    }, 80);
+  }
+</script>
+</body>
+</html>
